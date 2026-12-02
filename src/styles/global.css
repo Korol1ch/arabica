@@ -15,7 +15,7 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { scroll-padding-top: var(--hh); -webkit-text-size-adjust: 100%; }
+html { scroll-padding-top: var(--hh); background: var(--paper); -webkit-text-size-adjust: 100%; }
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 body { margin: 0; background: var(--paper); color: var(--ink); font: 400 1.0625rem/1.5 var(--font); -webkit-font-smoothing: antialiased; }
 img { display: block; max-width: 100%; height: auto; }
@@ -69,6 +69,14 @@ a { color: inherit; }
   .nav { display: none; }
   .burger { display: block; }
   .site-header .wordmark { height: 19px; }
+  /* iOS 26 закрашивает края экрана цветом закреплённого блока во всю ширину. Поэтому шапка не касается верха,
+     а два прозрачных квадратика стоят там, где Safari ищет такой блок. pointer-events не отключать: иначе он смотрит сквозь них. */
+  .site-header { inset: 6px 10px auto; height: 52px; border-radius: 26px; }
+  .site-header__in { padding-inline: 18px; }
+  .menu__close { right: 17px; }
+  body::before, body::after { content: ''; position: fixed; left: calc(50% - 8px); z-index: 2147483647; width: 16px; height: 8px; }
+  body::before { top: 0; }
+  body::after { bottom: 0; }
 }
 
 /* Snow: два слоя точек, сдвиг ровно на 720px (кратно всем тайлам) — бесшовный цикл на compositor. */
@@ -296,6 +304,8 @@ a { color: inherit; }
 
 /* Анимации от скролла. Где браузер их не умеет, всё просто видно без анимации. */
 @supports (animation-timeline: view()) {
+  /* Полоса над страницей в iOS: у первого экрана синяя, дальше белая. */
+  html { animation: page linear both; animation-timeline: scroll(); animation-range: 0 60svh; }
   @media (prefers-reduced-motion: no-preference) {
     .site-header { animation: bar linear both; animation-timeline: scroll(); animation-range: 60svh 92svh; }
     .hero__copy { animation: hero-out linear both; animation-timeline: view(); animation-range: exit 0% exit 80%; }
@@ -335,6 +345,7 @@ a { color: inherit; }
     }
   }
 }
+@keyframes page { from { background-color: var(--sky); } }
 @keyframes bar { from { background-color: transparent; color: #fff; backdrop-filter: blur(0) saturate(1); } }
 @keyframes hero-out { to { opacity: 0; transform: translateY(35%); } }
 @keyframes focus { from { opacity: 0; transform: translateY(40px); filter: blur(10px); } }
