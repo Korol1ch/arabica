@@ -1,0 +1,89 @@
+---
+import { story, offers, franchise } from '../data/franchise';
+import { site } from '../data/site';
+
+const words = story.text.join(' ').split(' ');
+---
+<section class="block wrap" id="story" aria-labelledby="story-title">
+  <h2 class="h2" id="story-title">Наша история</h2>
+  <p class="statement">
+    {words.map((w, i) => <><span style={`--p:${(i / words.length).toFixed(3)}`}>{w}</span>{' '}</>)}
+  </p>
+  <div class="rooms">
+    <img class="rooms__tall" src="about/interior.webp" alt="Зал кофейни: кожаный диван и светящаяся надпись Arabica на стене" width="804" height="992" loading="lazy" />
+    <img src="about/lounge.webp" alt="Светлый зал кофейни с диваном, круглыми столиками и пальмой" width="712" height="636" loading="lazy" />
+    <img src="about/training.webp" alt="Бар кофейни: кофемашина, стаканы и витрина с круассанами" width="662" height="636" loading="lazy" />
+  </div>
+
+  <h3 class="h3" id="cities-title">Где мы работаем</h3>
+  <ul class="cities" aria-labelledby="cities-title">
+    {story.cities.map((c) => (
+      <li>
+        <strong>{c.name}</strong>
+        <span class="cities__dots" aria-hidden="true">{Array.from({ length: c.own + c.partner }, (_, i) => <i class={i < c.own ? 'own' : undefined} style={`--i:${i}`}></i>)}</span>
+        <span class="cities__text">{c.text}</span>
+      </li>
+    ))}
+  </ul>
+</section>
+
+<section class="block wrap" id="offers" aria-labelledby="offers-title">
+  <h2 class="h2" id="offers-title">Наши предложения</h2>
+  <ul class="offers">
+    {offers.map((o) => (
+      <li>
+        <a href={o.href ?? site.order} target={o.href ? undefined : '_blank'} rel={o.href ? undefined : 'noopener'}>
+          <img src={`about/${o.photo}`} alt="" loading="lazy" style={o.focus && `object-position:${o.focus}`} />
+          <span class="offers__text">
+            <span class="h3">{o.title}</span>
+            <span class="btn btn--light">{o.href ? 'Узнать условия' : 'Написать в Instagram'}</span>
+          </span>
+        </a>
+      </li>
+    ))}
+  </ul>
+</section>
+
+<section class="franchise" id="franchise" aria-labelledby="franchise-title">
+  <div class="wrap franchise__head">
+    <h2 class="h1" id="franchise-title">Откройте свою кофейню Arabica</h2>
+    <p class="lead">{franchise.strengths.join('. ')}.</p>
+  </div>
+
+  <h3 class="sr-only">Наши пакеты</h3>
+  <ul class="packages">
+    {franchise.packages.map((p) => (
+      <li>
+        <img class="packages__render" src={`about/${p.render}`} alt={p.renderAlt} width="2000" height="1320" loading="lazy" />
+        <div class="packages__text">
+          <h4 class="h2">{p.name}</h4>
+          <dl>
+            <div><dt>Взнос</dt><dd>{p.fee}</dd></div>
+            <div><dt>Площадь</dt><dd>{p.area}</dd></div>
+          </dl>
+        </div>
+      </li>
+    ))}
+  </ul>
+
+  <div class="wrap benefits">
+    <h3 class="h2">Став нашим партнёром, вы получаете</h3>
+    <ul>{franchise.benefits.map((b) => <li>{b}</li>)}</ul>
+  </div>
+
+  <!-- На компьютере лента едет вбок вместе с прокруткой, на телефоне её листают пальцем. -->
+  <div class="launch">
+    <div class="launch__pin">
+      <h3 class="h2 wrap">Запуск бизнеса</h3>
+      <ol class="launch__track" tabindex="0" aria-label="Шаги запуска">
+        {franchise.steps.map((s, i) => <li><span class="launch__num" aria-hidden="true">{i + 1}</span><span class="launch__name">{s}</span></li>)}
+      </ol>
+      <div class="wrap"><div class="launch__bar" aria-hidden="true"></div></div>
+    </div>
+  </div>
+
+  <div class="wrap franchise__end">
+    <p class="h2">Начните с сообщения</p>
+    <a class="btn btn--accent" href={site.order} target="_blank" rel="noopener">Обсудить франшизу в Instagram</a>
+  </div>
+</section>

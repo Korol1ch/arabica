@@ -1,0 +1,360 @@
+:root {
+  --paper: #fff;
+  --mist: #f5f5f7;
+  --ink: #000;
+  --quiet: #6a6a70;
+  --line: #d9d9de;
+  --night: #000;
+  --quiet-dark: #a6a6ad;
+  --hh: 64px;
+  --gutter: clamp(20px, 4vw, 56px);
+  --ease: cubic-bezier(.2, .7, .2, 1);
+  --display: 'Dela Gothic One', 'Arial Black', sans-serif;
+  --text: 'Golos Text', system-ui, sans-serif;
+  --font: 'Onest', -apple-system, system-ui, sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-padding-top: var(--hh); -webkit-text-size-adjust: 100%; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 1.0625rem/1.5 var(--font); -webkit-font-smoothing: antialiased; }
+img { display: block; max-width: 100%; height: auto; }
+h1, h2, h3, h4, p, ul, ol, dl, dd, figure, blockquote { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+
+.wrap { width: 100%; max-width: 1400px; margin-inline: auto; padding-inline: var(--gutter); }
+.block { padding-block: clamp(88px, 12vw, 184px); }
+.sr-only, .skip:not(:focus) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip:focus { position: fixed; top: 8px; left: 8px; z-index: 100; background: var(--paper); padding: 8px 12px; }
+
+/* Type */
+.h1, .h2, .h3 { font-weight: 600; text-wrap: balance; }
+.h1 { font-size: clamp(2.75rem, 7.2vw, 7rem); line-height: .98; letter-spacing: -.045em; }
+.h2 { font-size: clamp(2.25rem, 5vw, 4.75rem); line-height: 1.02; letter-spacing: -.04em; }
+.h3 { font-size: clamp(1.625rem, 2.6vw, 2.375rem); line-height: 1.1; letter-spacing: -.03em; }
+.lead { font-size: clamp(1.1875rem, 1.8vw, 1.625rem); line-height: 1.35; letter-spacing: -.015em; }
+
+/* Buttons */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 1.5em; border-radius: 999px;
+  font: 500 1.0625rem/1 var(--font); letter-spacing: -.01em; text-decoration: none; transition: transform .25s var(--ease), background-color .25s;
+}
+.btn:hover { transform: scale(1.03); }
+.btn:active { transform: scale(.97); }
+.btn--light { background: var(--paper); color: var(--ink); }
+.btn--ink { background: var(--ink); color: var(--paper); }
+.btn--accent { background: var(--accent); color: var(--ink); min-height: 56px; padding-inline: 1.8em; }
+
+/* Header */
+.site-header { position: fixed; inset: 0 0 auto; z-index: 50; height: var(--hh); background: rgb(255 255 255 / .82); backdrop-filter: blur(20px) saturate(1.8); color: var(--ink); }
+.site-header__in { height: 100%; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.logo { display: inline-flex; align-items: center; min-height: 44px; }
+.wordmark { display: block; height: 22px; width: auto; overflow: visible; }
+.nav { display: flex; gap: clamp(20px, 3vw, 40px); }
+.nav a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 500; text-decoration: none; }
+.nav a:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+.burger { display: none; width: 44px; height: 44px; margin-right: -11px; padding: 0; border: 0; background: none; color: inherit; }
+.burger span { display: block; width: 20px; height: 2px; margin: 5px auto; border-radius: 2px; background: currentColor; }
+.menu { inset: 0; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 88px var(--gutter) 40px; border: 0; background: rgb(255 255 255 / .94); backdrop-filter: blur(24px); color: var(--ink); opacity: 0; transition: opacity .3s, display .3s allow-discrete, overlay .3s allow-discrete; }
+.menu:popover-open { opacity: 1; }
+@starting-style { .menu:popover-open { opacity: 0; } }
+.menu li { border-bottom: 1px solid var(--line); }
+.menu li a { display: block; padding-block: 14px; font-size: 1.875rem; font-weight: 600; letter-spacing: -.03em; text-decoration: none; }
+.menu__close { position: absolute; top: 10px; right: calc(var(--gutter) - 11px); width: 44px; height: 44px; padding: 0; border: 0; background: none; color: inherit; }
+.menu__close::before, .menu__close::after { content: ''; position: absolute; inset: 21px 12px; border-radius: 2px; background: currentColor; rotate: 45deg; }
+.menu__close::after { rotate: -45deg; }
+@media (max-width: 767px) {
+  .nav { display: none; }
+  .burger { display: block; }
+  .site-header .wordmark { height: 19px; }
+}
+
+/* Snow: два слоя точек, сдвиг ровно на 720px (кратно всем тайлам) — бесшовный цикл на compositor. */
+.snow { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 1; }
+.snow::before, .snow::after {
+  content: ''; position: absolute; inset: -720px 0 0;
+  background-image:
+    radial-gradient(circle at 20% 30%, #fff 0 1.6px, transparent 2.4px),
+    radial-gradient(circle at 70% 60%, #fff 0 1.1px, transparent 1.9px),
+    radial-gradient(circle at 45% 85%, #fff 0 1.3px, transparent 2.1px);
+  background-size: 180px 180px, 144px 144px, 240px 240px;
+  animation: snow 22s linear infinite;
+  opacity: .85;
+}
+.snow::after {
+  background-size: 360px 360px, 240px 240px, 720px 720px;
+  background-position: 90px 40px, 30px 120px, 300px 200px;
+  animation-duration: 36s; filter: blur(1px); opacity: .55;
+}
+@keyframes snow { to { transform: translateY(720px); } }
+
+/* Hero: текст слева, справа 3D-кружка (Coffee3D.astro). Слои: свечение, снег, холст, текст. */
+.hero { position: relative; isolation: isolate; background: var(--sky); color: var(--paper); padding-top: var(--hh); font-family: var(--text); line-height: 1.55; }
+.hero__in { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 56px); align-items: center; min-height: calc(100svh - var(--hh)); padding-block: clamp(24px, 4vh, 48px); }
+.hero .wrap { max-width: 1320px; }
+.hero .btn { min-height: 52px; padding: 0 1.6em; border: 2px solid transparent; font: 600 1rem/1 var(--text); letter-spacing: normal; }
+.hero .btn--outline { border-color: rgb(255 255 255 / .6); color: var(--paper); }
+.hero .btn--outline:hover { border-color: var(--paper); }
+.hero__title { font-size: clamp(2.75rem, min(5.4vw, 12svh), 5.5rem); max-width: 11ch; font-family: var(--display); font-weight: 400; line-height: 1; letter-spacing: -.01em; text-wrap: balance; }
+.hero__sub { margin-top: 1.25rem; font-size: clamp(1.125rem, 1.6vw, 1.375rem); color: rgb(255 255 255 / .75); }
+.hero__actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 2rem; }
+/* Пустой блок задаёт место и размер кружки, сам холст на весь hero. */
+.hero__show { position: relative; align-self: stretch; min-height: 240px; display: grid; place-items: center; }
+.hero__show::before { content: ''; position: absolute; inset: 0; background: radial-gradient(closest-side, rgb(240 168 92 / .34), transparent); animation: glow 3s 1s var(--ease) both; }
+.hero__show img { position: relative; }
+.hero__canvas { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; pointer-events: none; }
+.hero__copy { position: relative; z-index: 3; }
+.hero__title, .hero__sub, .hero__actions { animation: rise 1s var(--ease) both; }
+.hero__sub { animation-delay: .15s; }
+.hero__actions { animation-delay: .3s; }
+@keyframes rise { from { opacity: 0; transform: translateY(40px); } }
+@keyframes glow { from { opacity: 0; transform: scale(.6); } }
+@media (max-width: 767px) {
+  .hero__in { grid-template: minmax(300px, 1fr) auto / 1fr; }
+  .hero__show { order: -1; }
+  .hero__actions { flex-direction: column; margin-top: 1.5rem; }
+}
+
+/* Winter: заголовок сезона со снегом. */
+.winter { position: sticky; top: 0; isolation: isolate; overflow: clip; padding-block: clamp(64px, 9vw, 128px) clamp(32px, 4vw, 64px); background: linear-gradient(#a9c8e6, #d3e4f3 55%, #fff); color: #10243a; text-align: center; }
+.winter__head .lead { margin-top: 1rem; color: #1f4163; }
+.winter__snow { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.winter__snow i { position: absolute; top: -12px; left: var(--x); width: var(--s); height: var(--s); border-radius: 50%; background: #fff; opacity: var(--o); animation: fall var(--t) linear var(--w) infinite; }
+.winter__snow i:nth-child(4n) { filter: blur(2px); }
+@keyframes fall { to { transform: translate(var(--drift), 1100px); } }
+
+/* Drinks: каждый напиток на весь экран, следующий наезжает на предыдущий. */
+.drinks { --hold: 25svh; }
+.drinks::after { content: ''; display: block; height: var(--hold); }
+.drink {
+  position: sticky; top: 0; height: 100svh; min-height: 620px; margin-bottom: var(--hold); isolation: isolate; overflow: clip;
+  display: grid; grid-template: auto minmax(0, 1fr) auto / 1fr 1fr; justify-items: center; border-radius: 40px 40px 0 0;
+  padding: calc(var(--hh) + 4svh) var(--gutter) clamp(20px, 3svh, 40px); text-align: center; color: var(--deep);
+  background: radial-gradient(75% 60% at 50% 72%, var(--bg), color-mix(in oklab, var(--bg) 22%, #fff)) #fff;
+}
+.drink:last-child { margin-bottom: 0; }
+.drink__head { grid-area: 1 / 1 / 2 / 3; position: relative; z-index: 2; }
+.drink__meta { display: flex; justify-content: center; align-items: center; gap: 8px; margin-bottom: 1rem; font-size: .9375rem; font-weight: 500; }
+.badge { padding: .35em .85em; border-radius: 999px; background: color-mix(in srgb, var(--deep) 12%, transparent); }
+.drink__head .h1 { font-size: clamp(2.5rem, min(7vw, 11svh), 6.75rem); }
+.drink__head .lead { margin-top: .6rem; }
+.drink__stage { grid-area: 2 / 1 / 4 / 3; position: relative; z-index: 1; align-self: end; width: min(1240px, 100%, 100svh); aspect-ratio: 1200 / 896; margin-bottom: -3svh; pointer-events: none; }
+.layer { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; translate: calc(var(--px, 0) * var(--d) * 1px) calc(var(--py, 0) * var(--d) * .6px); transition: translate .9s var(--ease); }
+.layer--left { --d: 22; }
+.layer--right { --d: 34; }
+.layer--cup { --d: -14; }
+.drink__facts { grid-area: 3 / 1; justify-self: start; align-self: end; z-index: 2; max-width: 260px; text-align: left; }
+.drink__label { margin-bottom: .25rem; font-size: .9375rem; font-weight: 400; opacity: .82; }
+.drink__list li { font-weight: 500; line-height: 1.45; }
+.drink__list li::first-letter { text-transform: uppercase; }
+.drink__notes { font-weight: 500; line-height: 1.45; }
+.drink__notes::first-letter { text-transform: uppercase; }
+.drink__buy { grid-area: 3 / 2; justify-self: end; align-self: end; z-index: 2; max-width: 260px; text-align: right; }
+.drink__price { margin-top: .75rem; font-size: clamp(2rem, 3vw, 3rem); font-weight: 600; line-height: 1; letter-spacing: -.04em; }
+.drink__volume { margin-top: .35rem; font-weight: 500; }
+@media (min-width: 1101px) { .drink { padding-inline: max(var(--gutter), calc((100% - 1400px) / 2 + var(--gutter))); } }
+@media (max-width: 1100px) {
+  .drink__stage { grid-area: 2 / 1 / 3 / 3; align-self: stretch; justify-self: center; width: calc(100% + 2 * var(--gutter)); height: 100%; aspect-ratio: auto; margin: 0; }
+}
+@media (max-width: 767px) {
+  .drink { min-height: 540px; padding-top: calc(var(--hh) + 2svh); }
+  .drink__meta { margin-bottom: .6rem; font-size: .875rem; }
+  .drink__head .h1 { font-size: clamp(2.25rem, min(11.5vw, 7.4svh), 4rem); }
+  .drink__head .lead { font-size: 1.0625rem; margin-top: .4rem; }
+  .layer { object-fit: cover; scale: 1.08; }
+  /* Низ карточки — таблица: слева подписи, справа значения, цена в правом нижнем углу. */
+  .drink { grid-template-rows: auto minmax(0, 1fr) auto auto; }
+  .drink__facts, .drink__buy { grid-column: 1 / 3; justify-self: stretch; max-width: none; display: grid; align-items: baseline; text-align: left; font-size: .9375rem; }
+  .drink__facts { grid-row: 3; grid-template-columns: 4.25rem 1fr; padding-block: 12px 6px; }
+  .drink__buy { grid-row: 4; grid-template-columns: 4.25rem 1fr auto; }
+  .drink__label { margin: 0; font-size: .875rem; }
+  .drink__list li { display: inline; }
+  .drink__list li:not(:last-child)::after { content: ', '; }
+  .drink__list::first-letter { text-transform: uppercase; }
+  .drink__notes { grid-column: 2 / 4; padding-bottom: 6px; }
+  .drink__volume { grid-column: 2; margin: 0; }
+  .drink__volume:has(.drink__label) { display: contents; }
+  .drink__price { grid-area: 2 / 3 / 4; align-self: end; margin: 0; }
+}
+
+/* Reviews */
+.reviews { background: var(--mist); }
+.bento { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(12px, 1.4vw, 20px); margin-top: clamp(32px, 5vw, 72px); }
+.bento > * { border-radius: clamp(24px, 2.4vw, 36px); background: var(--paper); padding: clamp(24px, 2.4vw, 36px); }
+.bento__quote { grid-area: 1 / 1 / 3 / 3; display: flex; flex-direction: column; justify-content: space-between; gap: 48px; background: #24150c; color: #fbe9d2; }
+.bento__quote blockquote { font-size: clamp(2.25rem, 4.4vw, 4.25rem); font-weight: 600; line-height: 1.02; letter-spacing: -.045em; text-wrap: balance; }
+.bento__quote figcaption { color: #d8bf9f; }
+.bento__rating { display: flex; flex-direction: column; min-height: 250px; text-decoration: none; transition: transform .5s var(--ease); }
+.bento__rating:hover { transform: scale(1.025); }
+.bento__rating strong { font-weight: 500; }
+.bento__value { margin-top: auto; font-size: clamp(3.5rem, 6vw, 5.5rem); font-weight: 600; line-height: 1; letter-spacing: -.06em; }
+.bento__votes { margin-top: 10px; color: var(--quiet); font-size: .9375rem; }
+.stars {
+  align-self: flex-start; margin-top: 10px; font-size: 1.375rem; line-height: 1; letter-spacing: 2px; color: transparent;
+  background: linear-gradient(var(--accent), var(--accent)) 0 0 / var(--fill) 100% no-repeat, linear-gradient(var(--line), var(--line)) 0 0 / 100% 100% no-repeat;
+  -webkit-background-clip: text; background-clip: text;
+}
+.bento__topics { display: flex; flex-direction: column; justify-content: space-between; gap: 24px; min-height: 250px; background: var(--accent); }
+.bento__topics p { font-weight: 500; }
+.bento__topics li { font-size: clamp(1.375rem, 1.9vw, 1.75rem); font-weight: 600; line-height: 1.15; letter-spacing: -.03em; }
+@media (max-width: 1100px) {
+  .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bento__quote { grid-area: auto / 1 / auto / 3; min-height: 340px; }
+}
+@media (max-width: 767px) {
+  .bento__rating, .bento__topics { min-height: 210px; padding: 20px; }
+  .bento__topics li { font-size: 1.25rem; }
+}
+
+/* Story */
+.statement { margin-top: clamp(28px, 4vw, 56px); max-width: 24em; font-size: clamp(1.75rem, 3.9vw, 3.75rem); font-weight: 600; line-height: 1.14; letter-spacing: -.035em; }
+.rooms { display: grid; grid-template-columns: 5fr 4fr 4fr; gap: clamp(12px, 1.4vw, 20px); margin-top: clamp(56px, 8vw, 120px); align-items: end; }
+.rooms img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: clamp(24px, 2.4vw, 36px); }
+.rooms .rooms__tall { aspect-ratio: 4 / 5.4; }
+.block > .h3 { margin-top: clamp(64px, 8vw, 120px); }
+.cities { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px clamp(20px, 3vw, 48px); margin-top: clamp(24px, 3vw, 44px); }
+.cities li { display: grid; align-content: start; gap: 14px; }
+.cities strong { font-size: clamp(1.25rem, 1.8vw, 1.625rem); font-weight: 600; letter-spacing: -.025em; }
+.cities__dots { display: flex; flex-wrap: wrap; gap: 8px; }
+.cities__dots i { width: 26px; height: 26px; border: 2px solid var(--accent); border-radius: 50%; }
+.cities__dots .own { background: var(--accent); }
+.cities__text { color: var(--quiet); }
+@media (max-width: 1000px) { .cities { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 767px) {
+  .rooms { grid-template-columns: 1fr 1fr; }
+  .rooms .rooms__tall { grid-column: 1 / -1; aspect-ratio: 1; }
+  .rooms img { aspect-ratio: 4 / 5; }
+  .cities__dots i { width: 22px; height: 22px; }
+}
+
+/* Offers */
+#offers { padding-top: 0; }
+.offers { display: grid; grid-template-columns: 7fr 5fr; grid-template-rows: 1fr 1fr; gap: clamp(12px, 1.4vw, 20px); margin-top: clamp(32px, 5vw, 72px); }
+.offers li:first-child { grid-row: 1 / 3; }
+.offers a { position: relative; display: block; height: 100%; min-height: clamp(240px, 27vw, 380px); border-radius: clamp(24px, 2.4vw, 36px); overflow: clip; background: #120b07; color: var(--paper); text-decoration: none; }
+.offers img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: scale 1.2s var(--ease); }
+.offers a:hover img { scale: 1.05; }
+.offers a::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 30%, rgb(10 6 3 / .82)); }
+.offers__text { position: absolute; inset: auto 0 0; z-index: 1; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 14px 20px; padding: clamp(20px, 2.4vw, 36px); }
+.offers__text .btn { min-height: 44px; font-size: .9375rem; }
+@media (max-width: 900px) {
+  .offers { grid-template-columns: 1fr; grid-template-rows: none; }
+  .offers li:first-child { grid-row: auto; }
+  .offers a { min-height: 300px; }
+}
+
+/* Franchise */
+.franchise { background: var(--night); color: var(--paper); overflow-x: clip; }
+.franchise__head { padding-top: clamp(104px, 14vw, 208px); text-align: center; }
+.franchise__head .h1 { max-width: 12ch; margin-inline: auto; }
+.franchise__head .lead { margin-top: 1.5rem; color: var(--quiet-dark); }
+.packages { margin-top: clamp(24px, 3vw, 48px); }
+.packages li { display: grid; justify-items: center; }
+.packages__render { width: min(1400px, 112vw); max-width: none; }
+.packages li + li .packages__render { margin-top: clamp(40px, 5vw, 80px); }
+.packages__text { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 20px 48px; width: min(100%, 1120px); padding-inline: var(--gutter); margin-top: -2vw; }
+.packages dl { display: flex; gap: clamp(28px, 4vw, 64px); }
+.packages dt { color: var(--quiet-dark); }
+.packages dd { font-size: clamp(1.5rem, 2.8vw, 2.5rem); font-weight: 600; line-height: 1.1; letter-spacing: -.035em; white-space: nowrap; }
+.benefits { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 40px clamp(32px, 6vw, 112px); padding-block: clamp(104px, 13vw, 200px); }
+.benefits .h2 { position: sticky; top: calc(var(--hh) + 48px); align-self: start; }
+.benefits li { padding-block: clamp(18px, 2.2vw, 32px); border-top: 1px solid rgb(255 255 255 / .2); font-size: clamp(1.375rem, 2.3vw, 2.125rem); font-weight: 600; line-height: 1.15; letter-spacing: -.03em; }
+.launch__track { display: flex; gap: clamp(12px, 1.4vw, 20px); margin-top: clamp(28px, 4vw, 56px); padding-inline: max(var(--gutter), calc((100% - 1400px) / 2 + var(--gutter))); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; scroll-padding-inline: var(--gutter); }
+.launch__track li { flex: none; display: flex; flex-direction: column; justify-content: space-between; width: clamp(250px, 25vw, 380px); aspect-ratio: 4 / 4.6; padding: clamp(22px, 2.2vw, 34px); border-radius: clamp(24px, 2.4vw, 36px); background: #1a1a1c; scroll-snap-align: start; }
+.launch__track li:last-child { background: var(--accent); color: var(--ink); }
+.launch__num { font-size: clamp(4rem, 7vw, 6.5rem); font-weight: 600; line-height: .9; letter-spacing: -.06em; color: var(--accent); }
+.launch__track li:last-child .launch__num { color: inherit; }
+.launch__name { font-size: clamp(1.375rem, 1.9vw, 1.75rem); font-weight: 600; line-height: 1.12; letter-spacing: -.03em; text-wrap: balance; }
+.launch__bar { display: none; height: 3px; margin-top: 40px; border-radius: 3px; background: linear-gradient(var(--accent), var(--accent)) 0 0 / 100% 100% no-repeat rgb(255 255 255 / .18); }
+.franchise__end { display: grid; justify-items: center; gap: 32px; padding-block: clamp(104px, 13vw, 200px); text-align: center; }
+@media (max-width: 767px) {
+  .packages__render { width: 128vw; }
+  .packages__text { margin-top: 0; }
+  .benefits { grid-template-columns: 1fr; }
+  .benefits .h2 { position: static; }
+  .franchise__end .btn { width: 100%; padding-inline: 1em; }
+}
+
+/* Footer */
+.site-footer { background: var(--mist); padding-block: clamp(48px, 6vw, 88px) 28px; }
+.site-footer__in { display: grid; grid-template-columns: 1fr 1fr; gap: 36px clamp(32px, 5vw, 80px); }
+.site-footer__brand .wordmark { height: clamp(34px, 3.6vw, 48px); }
+.site-footer__brand p { margin-top: 16px; font-size: 1.1875rem; }
+.site-footer__social { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
+.btn--line { border: 2px solid var(--line); }
+.site-footer h2 { margin-bottom: 8px; color: var(--quiet); font-size: 1rem; font-weight: 500; }
+.site-footer__links { display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; }
+.site-footer__links a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 500; text-decoration: none; }
+.site-footer__links a:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.site-footer__legal { margin-top: clamp(40px, 5vw, 72px); padding-top: 20px; border-top: 1px solid var(--line); color: var(--quiet); font-size: .9375rem; }
+@media (max-width: 767px) {
+  .site-footer__in { grid-template-columns: 1fr; }
+  .site-footer__social .btn { flex: 1; }
+}
+
+/* Анимации от скролла. Где браузер их не умеет, всё просто видно без анимации. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .site-header { animation: bar linear both; animation-timeline: scroll(); animation-range: 60svh 92svh; }
+    .hero__copy { animation: hero-out linear both; animation-timeline: view(); animation-range: exit 0% exit 80%; }
+
+    .block > .h2, .reviews .h2, .winter__head > *, .franchise__head > *, .launch .h2, .franchise__end > * { animation: focus linear both; animation-timeline: view(); animation-range: entry 0% entry 90%; }
+
+    /* Заголовок ниже экрана и прилипает, когда первая карточка уже прошла ~65% пути. */
+    .winter, .winter::after { --from: 65%; }
+    .winter, .drink:not(:last-child) { animation: recede linear both; animation-timeline: var(--next); animation-range: entry var(--from, 0%) entry 100%; }
+    .winter::after, .drink:not(:last-child)::after { content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none; background: #000; opacity: 0; animation: dim linear both; animation-timeline: var(--next); animation-range: entry var(--from, 0%) entry 100%; }
+    .drink__stage { view-timeline-name: --stage; }
+    .layer { animation: linear both; animation-timeline: --stage; animation-range: entry 0% entry 80%; }
+    .layer--cup { animation-name: cup; animation-range: entry 0% entry 70%; }
+    .layer--left { animation-name: from-right; }
+    .layer--right { animation-name: from-left; }
+    .drink__head > * { animation: focus linear both; animation-timeline: var(--self); animation-range: entry 4% entry 28%; }
+
+    .bento > * { animation: card linear both; animation-timeline: view(); animation-range: entry 0% entry 80%; }
+    .stars { animation: fill linear both; animation-timeline: view(); animation-range: entry 60% cover 40%; }
+
+    .statement { view-timeline-name: --words; }
+    .statement span { animation: ink linear both; animation-timeline: --words; animation-range: cover calc(18% + var(--p) * 40%) cover calc(26% + var(--p) * 40%); }
+    .rooms img { animation: unveil linear both; animation-timeline: view(); animation-range: entry 5% cover 38%; }
+    .cities__dots i { animation: pop linear both; animation-timeline: view(); animation-range: entry calc(20% + var(--i) * 25%) cover calc(14% + var(--i) * 3%); }
+    .offers li { animation: card linear both; animation-timeline: view(); animation-range: entry 0% entry 70%; }
+
+    .packages__render { animation: lights linear both; animation-timeline: view(); animation-range: entry 15% cover 48%; }
+    .packages__text { animation: focus linear both; animation-timeline: view(); animation-range: entry 0% cover 25%; }
+    .benefits li { animation: light linear both; animation-timeline: view(); animation-range: cover 8% cover 38%; }
+
+    @media (min-width: 768px) {
+      /* 8 карточек: лента сдвигается ровно на свою ширину минус ширина экрана. */
+      .launch { height: 300svh; view-timeline-name: --launch; }
+      .launch__pin { position: sticky; top: 0; height: 100svh; display: flex; flex-direction: column; justify-content: center; padding-top: var(--hh); overflow: clip; }
+      .launch__track { width: max-content; min-width: 100%; overflow: visible; animation: slide linear both; animation-timeline: --launch; animation-range: contain 4% contain 96%; }
+      .launch__bar { display: block; animation: progress linear both; animation-timeline: --launch; animation-range: contain 4% contain 96%; }
+    }
+  }
+}
+@keyframes bar { from { background-color: transparent; color: #fff; backdrop-filter: blur(0) saturate(1); } }
+@keyframes hero-out { to { opacity: 0; transform: translateY(35%); } }
+@keyframes focus { from { opacity: 0; transform: translateY(40px); filter: blur(10px); } }
+@keyframes recede { to { transform: scale(.93); border-radius: 48px; } }
+@keyframes dim { from { opacity: 0; } to { opacity: .35; } }
+@keyframes cup { from { transform: translateY(8%) scale(.85); } }
+@keyframes from-right { from { transform: translateX(26%) scale(.55); opacity: 0; } 40% { opacity: 1; } }
+@keyframes from-left { from { transform: translateX(-26%) scale(.55); opacity: 0; } 40% { opacity: 1; } }
+@keyframes card { from { opacity: 0; transform: translateY(80px) scale(.92); } }
+@keyframes fill { from { background-size: 0% 100%, 100% 100%; } }
+@keyframes ink { from { color: rgb(0 0 0 / .16); } }
+@keyframes unveil { from { clip-path: inset(22% 12% 0 12% round 36px); object-position: 50% 0%; } to { clip-path: inset(0 0 0 0 round 36px); object-position: 50% 60%; } }
+@keyframes pop { from { scale: 0; } }
+@keyframes lights { from { filter: brightness(.04) saturate(.4); transform: scale(.9); } 55% { filter: brightness(.55) saturate(1); } to { filter: none; transform: none; } }
+@keyframes light { from { color: rgb(255 255 255 / .18); } }
+@keyframes slide { to { transform: translateX(calc(100vw - 100%)); } }
+@keyframes progress { from { background-size: 0 100%; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .winter__snow { display: none; }
+  .hero__show::before, .hero__title, .hero__sub, .hero__actions, .snow::before, .snow::after { animation: none; }
+  .layer, .btn, .menu { transition: none; }
+}

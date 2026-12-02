@@ -1,0 +1,65 @@
+---
+// Переиспользуемый блок сезонного меню: все данные приходят из src/data/seasonal.ts.
+import { season as defaultSeason, badgeLabels } from '../data/seasonal';
+import { formatPrice } from '../data/site';
+
+interface Props { data?: typeof defaultSeason }
+const { data = defaultSeason } = Astro.props;
+const until = data.until ? `Только до ${data.until}` : data.untilFallback;
+
+// Снежинки считаются при сборке: золотое сечение даёт ровный, но неповторяющийся разброс.
+const flakes = Array.from({ length: 44 }, (_, i) => {
+  const r = (k: number) => (i * k) % 1;
+  return `--x:${(r(0.618) * 100).toFixed(1)}%;--s:${(3 + r(0.377) * 7).toFixed(1)}px;--t:${(9 + r(0.731) * 12).toFixed(1)}s;--w:${(-21 * r(0.453)).toFixed(1)}s;--drift:${(r(0.271) * 120 - 60).toFixed(0)}px;--o:${(0.45 + r(0.89) * 0.5).toFixed(2)}`;
+});
+---
+<section class="seasonal" id="seasonal" aria-labelledby="seasonal-title" style={`timeline-scope:${data.drinks.map((_, i) => `--drink-${i}`).join(',')}`}>
+  <div class="winter" style="--next:--drink-0">
+    <div class="winter__snow" aria-hidden="true">{flakes.map((f) => <i style={f}></i>)}</div>
+    <div class="wrap winter__head">
+      <h2 id="seasonal-title" class="h1">Сезонные напитки</h2>
+      <p class="lead">{until}</p>
+    </div>
+  </div>
+
+  <!-- Каждый слайд отдаёт свой view-timeline предыдущему: тот уменьшается и темнеет, пока на него наезжает следующий. -->
+  <div class="drinks">
+    {data.drinks.map((d, i) => (
+      <article
+        class="drink"
+        id={d.slug}
+        aria-labelledby={`${d.slug}-name`}
+        style={`--bg:${d.colors.bg};--deep:${d.colors.deep};--self:--drink-${i};view-timeline-name:--drink-${i}` +
+          (i < data.drinks.length - 1 ? `;--next:--drink-${i + 1}` : '')}
+      >
+        <div class="drink__head">
+          <p class="drink__meta">
+            <span>{i + 1} из {data.drinks.length}</span>
+            {d.badges.map((b) => <span class="badge">{badgeLabels[b]}</span>)}
+          </p>
+          <h3 class="h1" id={`${d.slug}-name`}>{d.name}</h3>
+          <p class="lead">{d.mood}</p>
+        </div>
+
+        <!-- Фото разрезано на слои: стакан впереди, ингредиенты выезжают из-за него. -->
+        <div class="drink__stage" role="img" aria-label={d.photoAlt}>
+          {['left', 'right', 'cup'].map((part) => (
+            <img class={`layer layer--${part}`} src={`seasonal/layers/${d.slug}-${part}.webp`} alt="" width="1200" height="896" loading="lazy" decoding="async" />
+          ))}
+        </div>
+
+        <div class="drink__facts">
+          <h4 class="drink__label">Состав</h4>
+          <ul class="drink__list">{d.ingredients.map((ing) => <li>{ing}</li>)}</ul>
+        </div>
+        <div class="drink__buy">
+          <h4 class="drink__label">Вкус</h4>
+          <p class="drink__notes">{d.notes}</p>
+          {d.volume && <p class="drink__volume"><span class="drink__label">Объём</span> {d.volume}</p>}
+          {d.temperature && <p class="drink__volume">Подаём горячим</p>}
+          {d.price && <p class="drink__price">{formatPrice(d.price)}</p>}
+        </div>
+      </article>
+    ))}
+  </div>
+</section>

@@ -1,0 +1,294 @@
+---
+// 3D-кружка в hero. Холст занимает весь экран, а кружка встаёт по центру пустого блока .hero__show.
+---
+<canvas class="hero__canvas" aria-hidden="true"></canvas>
+
+<script>
+  import * as THREE from 'three';
+  import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+  const canvas = document.querySelector<HTMLCanvasElement>('.hero__canvas')!;
+  const hero = canvas.closest<HTMLElement>('.hero')!;
+  const slot = hero.querySelector<HTMLElement>('.hero__show')!;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const { clamp, lerp, smoothstep } = THREE.MathUtils;
+  /** Доля пройденного отрезка времени [from, to], 0..1. */
+  const span = (t: number, from: number, to: number) => clamp((t - from) / (to - from), 0, 1);
+  const outCubic = (x: number) => 1 - (1 - x) ** 3;
+  const outBack = (x: number) => 1 + 2.2 * (x - 1) ** 3 + 1.2 * (x - 1) ** 2;
+
+  try { start(); } catch (e) {
+    // Нет WebGL: вместо 3D показываем фото кружки.
+    console.warn(e);
+    canvas.remove();
+    slot.innerHTML = '<img src="seasonal/layers/gingerbread-solo.webp" alt="">';
+  }
+
+  function start() {
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+    renderer.toneMapping = THREE.NeutralToneMapping;
+    renderer.localClippingEnabled = true;
+
+    const scene = new THREE.Scene();
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.02).texture;
+    scene.environmentIntensity = 0.75;
+    const key = new THREE.DirectionalLight('#ffe2bd', 2.2);
+    key.position.set(-4, 6, 4);
+    const rim = new THREE.DirectionalLight('#8fc0ff', 2.5);
+    rim.position.set(5, 3, -5);
+    scene.add(key, rim);
+
+    const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 60);
+    const D = 10;
+    const target = new THREE.Vector3(0, 0.85, 0);
+
+    /* Кружка */
+    const H = 1.75, BOTTOM = 0.18, FULL = 1.56;
+    const R = (y: number) => 0.7 + 0.32 * (y / H) ** 0.75; // внешний радиус
+    const inner = (y: number) => R(y) - 0.055;
+    const ys = Array.from({ length: 28 }, (_, i) => i / 27);
+    const v2 = (x: number, y: number) => new THREE.Vector2(x, y);
+
+    // Стекло: чёрная основа и только блики, прозрачность по их яркости. transmission на прозрачном холсте даёт мутное пятно.
+    // Стекло: чёрная основа и только блики, прозрачность по их яркости. transmission на прозрачном холсте даёт мутное пятно.
+    const makeGlass = (shine: number) => {
+      const mat = new THREE.MeshStandardMaterial({ color: '#000', roughness: 0.04, envMap: scene.environment, envMapIntensity: shine, transparent: true, premultipliedAlpha: true, depthWrite: false });
+      mat.onBeforeCompile = (s) => {
+        s.fragmentShader = s.fragmentShader.replace('#include <premultiplied_alpha_fragment>', `
+          float facing = abs(dot(normalize(vViewPosition), normal));
+          gl_FragColor.rgb += vec3(.55, .65, .75) * pow(1. - facing, 5.) * .6;
+          gl_FragColor.a = clamp(max(gl_FragColor.r, gl_FragColor.b) * .7, .02, 1.);`);
+      };
+      return mat;
+    };
+    const glass = makeGlass(0.9);
+    const mug = new THREE.Group();
+    const cup = new THREE.Mesh(new THREE.LatheGeometry([
+      v2(0, 0), v2(0.64, 0), v2(0.68, 0.015),
+      ...ys.map((k) => { const y = lerp(0.05, H, k); return v2(R(y), y); }),
+      v2(R(H) - 0.012, H + 0.02), v2(R(H) - 0.04, H + 0.02),
+      ...ys.map((k) => { const y = lerp(H, BOTTOM, k); return v2(inner(y), y); }),
+      v2(0.5, BOTTOM - 0.02), v2(0, BOTTOM - 0.02),
+    ], 96), glass);
+    const handle = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(
+      [[0.95, 1.42], [1.22, 1.47], [1.46, 1.32], [1.47, 1.02], [1.25, 0.68], [0.87, 0.5]].map(([x, y]) => new THREE.Vector3(x, y, 0)),
+    ), 48, 0.075, 16), glass);
+    const saucer = new THREE.Mesh(new THREE.LatheGeometry([
+      v2(0, -0.1), v2(0.7, -0.1), v2(0.9, -0.08), v2(1.35, 0), v2(1.72, 0.1), v2(1.75, 0.13), v2(1.71, 0.14),
+      v2(1.33, 0.05), v2(0.88, -0.03), v2(0.7, -0.04), v2(0, -0.04),
+    ], 96), makeGlass(0.3));
+
+    /* Напиток: цвет слоёв зависит от высоты, всё выше уровня срезает плоскость */
+    const level = new THREE.Plane();
+    const liquidGeo = new THREE.LatheGeometry([v2(0, BOTTOM), ...ys.map((k) => { const y = lerp(BOTTOM, FULL, k); return v2(inner(y) - 0.008, y); })], 96);
+    const stops: [number, string][] = [[0.18, '#4a2410'], [0.7, '#8a5430'], [1.15, '#b88357'], [1.28, '#e9d3b4'], [1.6, '#f6ead8']];
+    const pos = liquidGeo.attributes.position;
+    const colors = new Float32Array(pos.count * 3);
+    const c = new THREE.Color();
+    for (let i = 0; i < pos.count; i++) {
+      const y = pos.getY(i);
+      const j = clamp(stops.findIndex(([s]) => s >= y), 1, stops.length - 1);
+      const [a, b] = [stops[j - 1], stops[j]];
+      c.set(a[1]).lerp(new THREE.Color(b[1]), smoothstep(y, a[0], b[0])).toArray(colors, i * 3);
+    }
+    liquidGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    const liquid = new THREE.Mesh(liquidGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, clippingPlanes: [level], side: THREE.DoubleSide }));
+
+    /* Поверхность: рябь во время пролива, потом рисунок латте-арта */
+    const u = { uTime: { value: 0 }, uPour: { value: 0 }, uArt: { value: 0 } };
+    const surfaceMat = new THREE.MeshStandardMaterial({ roughness: 0.45 });
+    surfaceMat.onBeforeCompile = (s) => {
+      Object.assign(s.uniforms, u);
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP = position.xy;');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+        varying vec2 vP; uniform float uTime, uPour, uArt;
+        float ss(float w, float x) { return smoothstep(-w, w, x); }`).replace('#include <color_fragment>', `
+        float d = length(vP);
+        float ang = (1. - uArt) * 2.5 * (1. - d);                               // молоко закручено, пока рисунок не готов
+        vec2 p = mat2(cos(ang), -sin(ang), sin(ang), cos(ang)) * vP;
+        p += .018 * vec2(sin(p.y * 13. + 1.), sin(p.x * 11.));
+        float x = abs(p.x), y = p.y + .06;
+        float w = .5 * sqrt(max(0., 1. - y * y / .5476)) * (1. - .28 * y);     // контур листа
+        float leaf = ss(.025, w - x);
+        float waves = ss(.35, sin(21. * (y - .75 * x * (1. - .35 * x))));       // лепестки
+        float stem = ss(.012, .022 - x) * ss(.03, .78 - abs(y));
+        float edge = ss(.02, w - x) * ss(.02, x - w + .055);
+        float art = max(max(leaf * waves, stem), edge * .7);
+        art *= ss(.12, uArt * 2.2 - .2 - (y + .9));                             // проявляется снизу вверх
+        vec3 crema = mix(vec3(.36, .165, .055), vec3(.21, .085, .025), smoothstep(.45, 1., d));
+        crema *= 1. + .22 * uPour * sin(d * 34. - uTime * 14.) * exp(-d * 2.);
+        crema *= 1. + .12 * sin(vP.x * 41. + sin(vP.y * 37.) * 2.) * (1. - uArt * .7);
+        diffuseColor.rgb = mix(crema, vec3(.93, .84, .7), art);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.72, .5, .3), smoothstep(.93, .99, d) * .6);`);
+    };
+    const surface = new THREE.Mesh(new THREE.CircleGeometry(1, 96), surfaceMat);
+    surface.rotation.x = -Math.PI / 2;
+
+    /* Логотип: тот же контур, что в шапке */
+    const art = document.createElement('canvas');
+    art.width = 1024; art.height = 220;
+    const g = art.getContext('2d')!;
+    g.translate(30, 26); g.scale(1.66, 1.66);
+    g.lineWidth = 9; g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#23130a';
+    g.stroke(new Path2D(document.querySelector('.wordmark path')!.getAttribute('d')!));
+    const logoTex = new THREE.CanvasTexture(art);
+    logoTex.colorSpace = THREE.SRGBColorSpace;
+    logoTex.anisotropy = 8;
+    const arc = 1.35, logoH = 0.27, logoY = 0.82;
+    const logo = new THREE.Mesh(
+      new THREE.CylinderGeometry(R(logoY + logoH / 2) + 0.006, R(logoY - logoH / 2) + 0.006, logoH, 48, 1, true, -arc / 2, arc),
+      new THREE.MeshStandardMaterial({ map: logoTex, transparent: true, roughness: 0.6, depthWrite: false }),
+    );
+    logo.position.y = logoY;
+
+    mug.add(cup, handle, liquid, surface, logo);
+    const table = new THREE.Group();
+    table.add(mug, saucer);
+    scene.add(table);
+
+    /* Струя */
+    const streamMat = new THREE.MeshPhysicalMaterial({ roughness: 0.15, clearcoat: 1 });
+    const stream = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.035, 1, 24, 1), streamMat);
+    const espresso = new THREE.Color('#5a2e14'), milk = new THREE.Color('#f3e6d2');
+    scene.add(stream);
+
+    /* Зёрна */
+    const N = 46;
+    const beanGeo = new THREE.SphereGeometry(1, 40, 28);
+    const bp = beanGeo.attributes.position;
+    const bc = new Float32Array(bp.count * 3);
+    for (let i = 0; i < bp.count; i++) {
+      const x = bp.getX(i), y = bp.getY(i), z = bp.getZ(i);
+      const groove = Math.exp(-(((x - 0.09 * Math.sin(z * 2.6)) / 0.11) ** 2)) * smoothstep(y, 0.1, 0.6);
+      bp.setXYZ(i, x * 0.68, (y > 0 ? y * 0.34 : y * 0.52) - groove * 0.26, z);
+      bc.fill(1 - groove * 0.55, i * 3, i * 3 + 3);
+    }
+    beanGeo.setAttribute('color', new THREE.BufferAttribute(bc, 3));
+    beanGeo.computeVertexNormals();
+    const beans = new THREE.InstancedMesh(beanGeo, new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.4 }), N);
+    beans.frustumCulled = false;
+    const rnd = (i: number, k: number) => (i * k + 0.37) % 1; // как у снежинок: ровный разброс без случайности
+    const seeds = Array.from({ length: N }, (_, i) => {
+      beans.setColorAt(i, c.set('#341808').lerp(new THREE.Color('#5c2f14'), rnd(i, 0.731)));
+      return {
+        a: rnd(i, 0.618034) * Math.PI * 2, r: 1.95 + rnd(i, 0.377), y: -0.55 + rnd(i, 0.5436) * 3.1,
+        s: 0.085 + rnd(i, 0.271) * 0.085, v: 0.1 + rnd(i, 0.89) * 0.12, w: 0.3 + rnd(i, 0.453) * 0.8, d: rnd(i, 0.97) * 1.1,
+      };
+    });
+    scene.add(beans);
+
+    /* Пар */
+    const steamMat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, uniforms: { uTime: u.uTime, uOn: { value: 0 } },
+      vertexShader: 'varying vec2 v; void main() { v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+      fragmentShader: `varying vec2 v; uniform float uTime, uOn;
+        float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+          return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+        float fbm(vec2 p) { return n(p) * .55 + n(p * 2.1) * .3 + n(p * 4.3) * .15; }
+        void main() {
+          vec2 p = vec2(v.x * 3.2, v.y * 2.2 - uTime * .32);
+          p.x += (fbm(p * .8 + 3.) - .5) * 1.8 * v.y;
+          float a = smoothstep(.42, .85, fbm(p + fbm(p * 1.3 - uTime * .1)));
+          a *= smoothstep(.5, .12, abs(v.x - .5)) * smoothstep(0., .22, v.y) * smoothstep(1., .35, v.y);
+          gl_FragColor = vec4(1., .96, .9, a * .42 * uOn);
+        }`,
+    });
+    const steam = new THREE.Mesh(new THREE.PlaneGeometry(2, 2.4), steamMat);
+    steam.position.set(0, FULL + 1.2, 0);
+    scene.add(steam);
+
+    /* Кадр */
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), sv = new THREE.Vector3();
+    const look = { x: 0, y: 0, scroll: 0 };
+    const aim = { x: 0, y: 0 };
+    let t = still ? 6 : 0; // без движения: сразу готовый кадр
+
+    function frame(t: number, dt: number) {
+      u.uTime.value = t;
+      const ease = 1 - Math.exp(-dt * 4);
+      look.x += (aim.x - look.x) * ease;
+      look.y += (aim.y - look.y) * ease;
+      if (!still) look.scroll += (clamp(scrollY / hero.offsetHeight, 0, 1) - look.scroll) * (1 - Math.exp(-dt * 8));
+
+      // 1. Блюдце поднимается снизу, кружка падает сверху с оборотом.
+      const dish = outCubic(span(t, 0, 1));
+      saucer.position.y = lerp(-4.5, 0, dish);
+      saucer.rotation.x = (1 - dish) * 1.4;
+      const drop = span(t, 0.25, 1.35), air = 1 - outCubic(drop);
+      mug.position.y = lerp(5.5, 0, outBack(drop));
+      mug.rotation.set(air * -0.5, air * -Math.PI * 2, air * 0.5);
+      table.position.y = Math.sin(t * 0.9) * 0.045 * span(t, 1.5, 3);
+      table.rotation.y = -0.12 + Math.sin(t * 0.45) * 0.14 + look.x * 0.5 + look.scroll * 1.6;
+
+      // 2. Пролив: сначала эспрессо, потом молоко.
+      const fill = span(t, 1.55, 3.3);
+      const lv = lerp(BOTTOM + 0.01, FULL, 1 - (1 - fill) ** 1.4);
+      u.uPour.value = span(t, 1.5, 1.7) * (1 - span(t, 3.2, 3.5));
+      surface.position.y = lv;
+      surface.scale.setScalar(inner(lv) - 0.006);
+      surface.visible = liquid.visible = fill > 0;
+      mug.updateWorldMatrix(true, false);
+      level.setComponents(0, -1, 0, lv).applyMatrix4(mug.matrixWorld);
+      const base = table.position.y + lv;
+      const head = lerp(7, base, span(t, 1.3, 1.56) ** 2), tail = lerp(7, base, span(t, 3.2, 3.45) ** 2);
+      stream.visible = t > 1.3 && tail - head > 0.02;
+      stream.position.y = (head + tail) / 2;
+      const wobble = 1 + Math.sin(t * 31) * 0.06;
+      stream.scale.set(wobble, Math.max(tail - head, 0.01), wobble);
+      streamMat.color.copy(espresso).lerp(milk, smoothstep(t, 2.15, 2.5));
+
+      // 3. Латте-арт и пар.
+      u.uArt.value = smoothstep(t, 2.9, 4.5);
+      steamMat.uniforms.uOn.value = smoothstep(t, 3.4, 5);
+
+      // 4. Зёрна влетают по спирали на орбиту; при прокрутке разлетаются.
+      seeds.forEach((b, i) => {
+        const k = outCubic(span(t, 0.5 + b.d, 2.7 + b.d));
+        const a = b.a + t * b.v + (1 - k) * 4 + look.scroll * 1.2;
+        const r = lerp(9, b.r, k) * (1 + look.scroll * 1.5);
+        const x = Math.cos(a) * r, z = Math.sin(a) * r * 0.8;
+        // Перед кружкой зерно ныряет вниз, чтобы не закрывать логотип.
+        const front = smoothstep(z, 0.3, 1.2) * (1 - smoothstep(Math.abs(x), 0.9, 1.8));
+        p.set(x, lerp(lerp(b.y - 3, b.y, k), -0.5 - b.s, front) + Math.sin(t * b.w + b.a * 3) * 0.1, z);
+        q.setFromEuler(e.set(t * b.w * 0.7 + b.a * 5, t * b.w * 0.5 + b.a, t * b.w * 0.3 + (1 - k) * 8));
+        beans.setMatrixAt(i, m.compose(p, q, sv.setScalar(b.s * k)));
+      });
+      beans.instanceMatrix.needsUpdate = true;
+
+      // 5. Камера: лёгкий наезд, мышь и взгляд сверху при прокрутке.
+      const intro = 1 - outCubic(span(t, 0, 4));
+      const tilt = 0.4 + intro * 0.28 + look.y * 0.22 + look.scroll * 0.5;
+      const yaw = intro * 0.5 + look.x * 0.2;
+      camera.position.set(Math.sin(yaw) * Math.cos(tilt), Math.sin(tilt), Math.cos(yaw) * Math.cos(tilt)).multiplyScalar(D + intro * 2).add(target);
+      camera.lookAt(target);
+      renderer.render(scene, camera);
+    }
+
+    function resize() {
+      const box = hero.getBoundingClientRect(), s = slot.getBoundingClientRect();
+      renderer.setSize(box.width, box.height, false);
+      // Сцена 4.8 × 4 единиц целиком помещается в .hero__show, центр по центру блока.
+      const unit = Math.max(4.8 / s.width, 4 / s.height);
+      camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(unit * box.height / 2 / D));
+      camera.aspect = box.width / box.height;
+      camera.setViewOffset(box.width, box.height, box.width / 2 - (s.left - box.left + s.width / 2), box.height / 2 - (s.top - box.top + s.height / 2), box.width, box.height);
+      frame(t, 0); // смена размера очищает холст
+    }
+    new ResizeObserver(resize).observe(hero);
+    resize();
+    if (still) return;
+
+    if (matchMedia('(pointer: fine)').matches) {
+      addEventListener('pointermove', (ev) => { aim.x = ev.clientX / innerWidth - 0.5; aim.y = ev.clientY / innerHeight - 0.5; }, { passive: true });
+    }
+    const timer = new THREE.Timer();
+    timer.connect(document);
+    const loop = () => { timer.update(); const dt = Math.min(timer.getDelta(), 0.05); t += dt; frame(t, dt); };
+    // Вне экрана не рисуем.
+    new IntersectionObserver(([entry]) => renderer.setAnimationLoop(entry.isIntersecting ? loop : null)).observe(hero);
+  }
+</script>

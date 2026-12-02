@@ -1,0 +1,64 @@
+---
+import Base from '../layouts/Base.astro';
+import SeasonalMenu from '../components/SeasonalMenu.astro';
+import Coffee3D from '../components/Coffee3D.astro';
+import Franchise from '../components/Franchise.astro';
+import { season } from '../data/seasonal';
+import { site, branches, reviews } from '../data/site';
+import { menuSchema } from '../lib/schema';
+
+const jsonLd = {
+  '@type': 'CafeOrCoffeeShop',
+  name: site.name,
+  url: Astro.site!.href,
+  image: new URL('og.jpg', Astro.site).href,
+  sameAs: [site.instagram],
+  servesCuisine: 'Кофе',
+  hasMenu: menuSchema(Astro.site!),
+};
+---
+<Base title={`${site.name} — ${season.title}`} jsonLd={jsonLd}>
+  <section class="hero" style={`--sky:${season.heroSky}`}>
+    <div class="snow" aria-hidden="true"></div>
+    <Coffee3D />
+    <div class="wrap hero__in">
+      <div class="hero__copy">
+        <h1 class="hero__title">{site.slogan}</h1>
+        <p class="hero__sub">{season.heroTitle}</p>
+        <div class="hero__actions">
+          <a class="btn btn--light" href="#seasonal">Попробовать новинки</a>
+          <a class="btn btn--outline" href={site.twoGis} target="_blank" rel="noopener">Как добраться</a>
+        </div>
+      </div>
+      <div class="hero__show" aria-hidden="true"></div>
+    </div>
+  </section>
+
+  <SeasonalMenu />
+
+  <section class="reviews" id="reviews" aria-labelledby="reviews-title">
+    <div class="block wrap">
+      <h2 class="h2" id="reviews-title">Отзывы в 2ГИС</h2>
+      <div class="bento">
+        <figure class="bento__quote">
+          <blockquote>«{reviews.quote.text}»</blockquote>
+          <figcaption>{reviews.quote.author}, отзыв о кофейне <a href={`https://2gis.kz/aktau/firm/${reviews.quote.id}/tab/reviews`} target="_blank" rel="noopener">{reviews.quote.place}</a> в 2ГИС</figcaption>
+        </figure>
+        {branches.map((b) => (
+          <a class="bento__rating" href={`https://2gis.kz/aktau/firm/${b.id}/tab/reviews`} target="_blank" rel="noopener">
+            <strong>{b.place}</strong>
+            <span class="bento__value">{b.rating.toLocaleString('ru-RU')}<span class="sr-only"> из 5</span></span>
+            <span class="stars" aria-hidden="true" style={`--fill:${b.rating / 5 * 100}%`}>★★★★★</span>
+            <span class="bento__votes">Оценок: {b.votes}. Читать отзывы</span>
+          </a>
+        ))}
+        <div class="bento__topics">
+          <p>О чём чаще пишут гости</p>
+          <ul>{reviews.topics.map((t) => <li>{t}</li>)}</ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <Franchise />
+</Base>

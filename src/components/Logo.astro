@@ -1,0 +1,14 @@
+---
+// Буквы повторяют вывеску кофеен: одна линия, «A» в виде арки.
+const A = (x: number) => `M${x} 100V37a37 37 0 0 1 74 0V100M${x} 64h74`;
+const d = [
+  A(0),
+  'M98 100V0h30a30 30 0 0 1 0 60h-30M128 60l32 40',
+  A(184),
+  'M282 100V0h30a23.5 23.5 0 0 1 0 47h-30M312 47h3.5a26.5 26.5 0 0 1 0 53H282',
+  'M366 0V100',
+  'M473.5 12.8A50 50 0 1 0 473.5 87.2',
+  A(500),
+].join('');
+---
+<svg class="wordmark" viewBox="-6 -6 586 112" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={d} /></svg>
